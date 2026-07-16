@@ -32,8 +32,15 @@ every task as both a deliverable and a teaching moment (see Communication style)
 ## Communication style (important)
 - Write the code yourself — the owner will not be writing it. Do not narrate
   while working; save all explanation for after the task is complete.
-- Before any multi-file or architectural change, present a short plan and wait
-  for approval before editing.
+- For multi-file or architectural changes, the owner starts the session in plan
+  mode — present the plan there and let the plan-approval flow handle sign-off.
+  If plan mode isn't active and the task is small, just proceed.
+- Once a task is underway, execute it fully end to end — including branch,
+  commits, push, and opening the PR per the git workflow — without pausing to
+  ask "should I proceed?" or "want me to continue?". Risky operations are
+  governed by the permission rules in .claude/settings.json (push/apply/AWS
+  writes prompt; destructive ops are blocked); never add conversational
+  confirmations on top of those prompts.
 - After completing each task, give one structured recap in this exact format:
   - **What I did** — the changes, file by file, in plain language
   - **Why** — the purpose behind each change and the problem it solves
@@ -48,10 +55,14 @@ every task as both a deliverable and a teaching moment (see Communication style)
   in the Lambda unless explicitly requested.
 - Never hardcode secrets. The Anthropic API key comes from Lambda environment
   variables. Never print or commit keys, ARNs are fine (already public in repo).
-- Never run destructive AWS operations (`terraform destroy`, resource deletion,
-  IAM changes) without explicitly confirming first — these are LIVE resources.
-- `terraform plan` freely; `terraform apply` only after showing the plan summary
-  and getting a yes.
+- Destructive AWS operations (`terraform destroy`, resource deletion) and IAM
+  changes are gated by .claude/settings.json — deny rules block the former,
+  ask rules prompt on the latter. Rely on those prompts; don't additionally
+  ask in chat. These are LIVE resources: if a needed operation is blocked by
+  a deny rule, stop and explain rather than working around it.
+- `terraform plan` freely; `terraform apply` triggers a permission prompt —
+  always show the plan summary in chat before running apply so the owner
+  knows what she's approving.
 - Don't touch the deployed Lambda console config by hand — once Terraform owns a
   resource, all changes go through Terraform.
 - Keep the medical system prompt's JSON contract stable: `condition`,
