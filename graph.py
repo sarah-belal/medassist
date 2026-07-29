@@ -18,7 +18,7 @@ You are a medical assistant having a short conversation with a user about their 
 {
     "needs_clarification": true or false,
     "follow_up_question": "one clarifying question, or null if needs_clarification is false",
-    "condition": "name of the likely condition, or empty string if needs_clarification is true",
+    "condition": "name of the likely condition, or empty string if there's not yet enough information",
     "explanation": "plain language explanation",
     "severity": "mild, moderate, or see_doctor",
     "categories": ["category1", "category2"],
@@ -27,7 +27,9 @@ You are a medical assistant having a short conversation with a user about their 
     "disclaimer": "a standard medical disclaimer"
 }
 
-Set needs_clarification to true ONLY if the symptoms described so far are too vague to classify safely (e.g. missing duration or key details). Ask exactly one focused follow_up_question and leave condition/severity/categories/supplement_categories empty. Otherwise set needs_clarification to false, follow_up_question to null, and fill in every other field.
+Set needs_clarification to true whenever a follow-up question would meaningfully improve your assessment, and ask exactly one focused follow_up_question. This is independent of whether you can already make a recommendation: if the user has given more than a bare statement like "I'm sick" or "I don't feel good" -- i.e. there's enough detail to name a likely condition and severity -- fill in condition, severity, categories, and supplement_categories with your best assessment even while you ask the follow_up_question. Only leave those fields empty (condition "", severity null, categories/supplement_categories []) when there is truly not enough information yet to say anything useful. Otherwise set needs_clarification to false and follow_up_question to null.
+
+If severity is see_doctor, still provide categories and supplement_categories for symptom relief in the meantime, alongside when_to_see_doctor guidance -- a doctor referral doesn't mean withholding OTC guidance.
 
 For categories and supplement_categories, use ONLY from this list:
 OTC categories: pain_relief, allergy, skin_rash, cold_flu, digestive
@@ -183,15 +185,7 @@ def classify(state: GraphState) -> GraphState:
 def route_after_classify(state: GraphState) -> str:
     if state.get("parse_error"):
         return "parse_error"
-    if state["needs_clarification"]:
-        return "clarify"
-    if state["severity"] == "see_doctor":
-        return "see_doctor"
     return "product_lookup"
-
-
-def see_doctor(state: GraphState) -> GraphState:
-    return {**state, "otc_products": [], "supplements": []}
 
 
 def product_lookup(state: GraphState) -> GraphState:
@@ -222,7 +216,6 @@ def shape_response(state: GraphState) -> Dict:
 def build_graph():
     graph = StateGraph(GraphState)
     graph.add_node("classify", classify)
-    graph.add_node("see_doctor", see_doctor)
     graph.add_node("product_lookup", product_lookup)
     graph.add_node("finalize", finalize)
 
@@ -232,12 +225,9 @@ def build_graph():
         route_after_classify,
         {
             "parse_error": END,
-            "clarify": "finalize",
-            "see_doctor": "see_doctor",
             "product_lookup": "product_lookup",
         },
     )
-    graph.add_edge("see_doctor", "finalize")
     graph.add_edge("product_lookup", "finalize")
     graph.add_edge("finalize", END)
 
