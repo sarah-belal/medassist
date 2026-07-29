@@ -1,0 +1,10 @@
+venv/
+package/
+*.zip
+.terraform/
+terraform.tfstate*
+node_modules/
+frontend/
+.env
+.DS_Store
+coverage/
