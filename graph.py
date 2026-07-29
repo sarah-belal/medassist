@@ -138,12 +138,14 @@ def classify(state: GraphState) -> GraphState:
     start_time = time.time()
 
     response = client.messages.create(
-        model="claude-sonnet-4-20250514",
+        model="claude-sonnet-5",
         max_tokens=1024,
+        thinking={"type": "disabled"},
         system=SYSTEM_PROMPT,
         messages=state["messages"],
     )
-    result_text = response.content[0].text.strip()
+    result_text = next(block.text for block in response.content if block.type == "text")
+    result_text = result_text.strip()
     if result_text.startswith("```"):
         result_text = result_text.split("\n", 1)[1]
     if result_text.endswith("```"):
