@@ -1,0 +1,7 @@
+venv/
+package/
+*.zip
+.terraform/
+terraform.tfstate*
+node_modules/
+.env
